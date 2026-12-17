@@ -1,0 +1,40 @@
+.github/workflows/build-ipa.yml
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare project
+        run: |
+          unzip CART3R_STRIKE_iOS_Project.zip -d project
+          cd project
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Build IPA
+        run: |
+          cd project
+          xcodebuild \
+            -project CART3RStrike.xcodeproj \
+            -scheme CART3RStrike \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/CART3RStrike.app Payload/
+          zip -r CART3RStrike.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CART3RStrike-IPA
+          path: project/CART3RStrike.ipa
